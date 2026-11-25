@@ -1,0 +1,11 @@
+============================= test session starts =============================
+collecting ... collected 6 items
+
+app/tests/test_auth.py::test_register_success PASSED                     [ 16%]
+app/tests/test_auth.py::test_register_duplicate_email PASSED             [ 33%]
+app/tests/test_auth.py::test_login_success PASSED                        [ 50%]
+app/tests/test_auth.py::test_login_wrong_password PASSED                 [ 66%]
+app/tests/test_auth.py::test_get_profile_authenticated PASSED            [ 83%]
+app/tests/test_auth.py::test_get_profile_unauthenticated PASSED          [100%]
+
+============================== 6 passed in 2.81s ==============================

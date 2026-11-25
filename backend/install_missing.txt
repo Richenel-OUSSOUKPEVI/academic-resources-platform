@@ -1,0 +1,3 @@
+'c:\projet_scientifique\projet personnel\plate forme d_epreuve\backend\venv\Scripts\pip.exe' a ‚t‚ bloqu‚ par la strat‚gie Device Guard de votre organisation.
+Pour plus d'informations, contactez la personne charg‚e du support. 
+greenlet exit: 1073751882 

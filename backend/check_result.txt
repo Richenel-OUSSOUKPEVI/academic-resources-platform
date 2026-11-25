@@ -1,0 +1,18 @@
+
+=== Packages installés ===
+  OK  fastapi (0.115.0)
+  OK  sqlalchemy (2.0.36)
+  OK  pydantic (2.10.3)
+  OK  python-jose (3.3.0)
+  OK  passlib (1.7.4)
+  OK  minio (7.2.12)
+  OK  alembic (1.14.0)
+  OK  uvicorn (0.32.0)
+  OK  aiosqlite (0.20.0)
+  OK  python-dotenv (?)
+  OK  httpx (0.28.0)
+  OK  pytest (8.3.4)
+  OK  python-multipart (0.0.12)
+
+Tous les 13 packages sont présents.
+Exit code: 0 
