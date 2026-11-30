@@ -5,11 +5,11 @@ echo   EpreuveHub - Demarrage du Frontend React
 echo ============================================
 echo.
 
-cd /d "c:\projet_scientifique\projet personnel\plate forme d_epreuve\frontend"
+cd /d "%~dp0frontend"
 
 if not exist "node_modules" (
     echo [1/2] Installation des packages npm...
-    call npm install
+    call npm.cmd install
 ) else (
     echo [1/2] Packages npm deja installes. OK.
 )
@@ -18,5 +18,5 @@ echo.
 echo [2/2] Demarrage du serveur Vite sur http://localhost:5173
 echo   (Ctrl+C pour arreter)
 echo.
-call npm run dev
+call npm.cmd run dev
 pause

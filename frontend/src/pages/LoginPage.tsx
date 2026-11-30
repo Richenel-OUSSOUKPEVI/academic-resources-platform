@@ -30,7 +30,11 @@ export function LoginPage() {
       toast.success("Connexion réussie !");
       navigate("/dashboard");
     } catch (err: any) {
-      const msg = err?.response?.data?.detail ?? "Identifiants incorrects.";
+      const msg =
+        err?.response?.data?.detail ??
+        (err?.code === "ERR_NETWORK" || !err?.response
+          ? "Impossible de joindre le serveur backend (http://localhost:8000). Vérifiez que le backend est bien lancé."
+          : "Identifiants incorrects.");
       toast.error(msg);
     }
   };

@@ -30,7 +30,11 @@ export function RegisterPage() {
       toast.success("Compte créé ! Bienvenue 🎉");
       navigate("/dashboard");
     } catch (err: any) {
-      const msg = err?.response?.data?.detail ?? "Une erreur est survenue.";
+      const msg =
+        err?.response?.data?.detail ??
+        (err?.code === "ERR_NETWORK" || !err?.response
+          ? "Impossible de joindre le serveur backend (http://localhost:8000). Vérifiez que le backend est bien lancé."
+          : "Une erreur est survenue lors de l'inscription.");
       toast.error(msg);
     }
   };
