@@ -171,7 +171,7 @@ async def submit_resource(
         description=description,
     )
     resource = await create_resource(data, file, current_user, db)
-    return await get_resource_detail(resource.id, db)
+    return resource
 
 
 # ── Routes modification & suppression ──────────────────────────────────────────

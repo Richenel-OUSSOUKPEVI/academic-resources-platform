@@ -18,7 +18,7 @@ export const resourcesApi = {
 
   submit: (formData: FormData) =>
     api
-      .post<Resource>("/resources", formData, {
+      .post<Resource>("/resources/", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       })
       .then((r) => r.data),

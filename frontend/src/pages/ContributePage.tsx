@@ -30,6 +30,7 @@ export function ContributePage() {
   });
   const [file, setFile] = useState<File | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [errors, setErrors] = useState<{ title?: string; course_id?: string; file?: string }>({});
 
   const queryClient = useQueryClient();
 
@@ -60,13 +61,40 @@ export function ContributePage() {
       toast.success("Votre contribution a été soumise !");
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.detail ?? "Erreur lors de la soumission.");
+      const detail = err?.response?.data?.detail;
+      const msg = Array.isArray(detail)
+        ? detail.map((d: any) => d?.msg).filter(Boolean).join(" ")
+        : typeof detail === "string"
+        ? detail
+        : !err?.response
+        ? "Impossible de joindre le serveur backend (http://localhost:8000)."
+        : "Erreur lors de la soumission.";
+      toast.error(msg || "Erreur lors de la soumission.");
     },
   });
 
   const setF = (k: string) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) => setForm((prev) => ({ ...prev, [k]: e.target.value }));
+  ) => {
+    setForm((prev) => ({ ...prev, [k]: e.target.value }));
+    if (k === "title" || k === "course_id") {
+      setErrors((prev) => ({ ...prev, [k]: undefined }));
+    }
+  };
+
+  const handleSubmit = () => {
+    const nextErrors: { title?: string; course_id?: string; file?: string } = {};
+    if (!form.title.trim()) nextErrors.title = "Veuillez saisir le titre du document.";
+    if (!form.course_id) nextErrors.course_id = "Veuillez sélectionner une UE.";
+    if (!file) nextErrors.file = "Veuillez sélectionner un fichier PDF.";
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      toast.error(Object.values(nextErrors)[0]!);
+      return;
+    }
+    mutation.mutate();
+  };
 
   if (submitted) {
     return (
@@ -145,6 +173,7 @@ export function ContributePage() {
                 label="Titre du document *"
                 value={form.title}
                 onChange={setF("title")}
+                error={errors.title}
                 placeholder="ex : Examen Algorithmique S1 — Session normale 2023"
               />
 
@@ -159,6 +188,7 @@ export function ContributePage() {
                   label="UE concernée *"
                   value={form.course_id}
                   onChange={setF("course_id")}
+                  error={errors.course_id}
                   options={courses?.map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` })) ?? []}
                   placeholder="Sélectionner une UE"
                 />
@@ -245,8 +275,14 @@ export function ContributePage() {
                 type="file"
                 accept="application/pdf"
                 className="hidden"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  setErrors((prev) => ({ ...prev, file: undefined }));
+                }}
               />
+              {errors.file && (
+                <p className="mt-2 text-xs text-red-500 text-center">{errors.file}</p>
+              )}
             </CardBody>
           </Card>
 
@@ -255,9 +291,8 @@ export function ContributePage() {
               Annuler
             </Button>
             <Button
-              onClick={() => mutation.mutate()}
+              onClick={handleSubmit}
               isLoading={mutation.isPending}
-              disabled={!form.title || !form.course_id || !file}
             >
               <Upload className="h-4 w-4" />
               Soumettre le document

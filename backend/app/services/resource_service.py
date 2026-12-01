@@ -43,16 +43,17 @@ async def create_resource(
     """
     file_data = await file.read()
 
-    # Validation du fichier
-    mime_type = detect_mime_type(file_data)
-    validate_pdf_not_encrypted(file_data)
-
-    # Upload vers MinIO
-    object_key, file_size = upload_file(
-        file_data=file_data,
-        filename=file.filename or "document.pdf",
-        mime_type=mime_type,
-    )
+    # Validation du fichier et upload
+    try:
+        mime_type = detect_mime_type(file_data)
+        validate_pdf_not_encrypted(file_data)
+        object_key, file_size = upload_file(
+            file_data=file_data,
+            filename=file.filename or "document.pdf",
+            mime_type=mime_type,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     # Génération du slug unique
     existing_slugs = await _get_existing_slugs(db)
@@ -76,6 +77,7 @@ async def create_resource(
     )
     db.add(resource)
     await db.flush()
+    await db.refresh(resource, ["contributor"])
     return resource
 
 
@@ -155,12 +157,14 @@ async def get_resource_detail(resource_id: int, db: AsyncSession) -> Resource:
     if not resource:
         raise HTTPException(status_code=404, detail="Ressource introuvable.")
 
-    # Incrément non bloquant du compteur de vues
+    # Incrément non bloquant du compteur de vues sans expirer l'objet ORM
     await db.execute(
         update(Resource)
         .where(Resource.id == resource_id)
         .values(view_count=Resource.view_count + 1)
+        .execution_options(synchronize_session=False)
     )
+    resource.view_count = (resource.view_count or 0) + 1
     return resource
 
 
