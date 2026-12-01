@@ -23,6 +23,7 @@ from app.services.resource_service import (
     create_resource,
     delete_resource,
     get_download_url,
+    get_preview_url,
     get_resource_detail,
     search_resources,
 )
@@ -32,12 +33,17 @@ router = APIRouter(prefix="/resources", tags=["Ressources"])
 
 
 @router.get("/files/{subfolder}/{filename}")
-async def serve_file(subfolder: str, filename: str):
-    """Sert un fichier localement quand MinIO n'est pas utilisé."""
+async def serve_file(subfolder: str, filename: str, download: bool = False):
+    """Sert un fichier localement quand MinIO n'est pas utilisé (inline pour prévisualisation, attachment pour téléchargement)."""
     file_path = UPLOAD_DIR / subfolder / filename
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Fichier introuvable.")
-    return FileResponse(path=file_path, media_type="application/pdf", filename=filename)
+    disposition = "attachment" if download else "inline"
+    return FileResponse(
+        path=file_path,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'{disposition}; filename="{filename}"'},
+    )
 
 
 @router.get("/my", response_model=PaginatedResources)
@@ -124,6 +130,17 @@ async def list_pending(
 async def get_resource(resource_id: int, db: AsyncSession = Depends(get_db)):
     """Détail d'une ressource. Incrémente le compteur de vues."""
     return await get_resource_detail(resource_id, db)
+
+
+@router.get("/{resource_id}/preview")
+async def preview_resource(
+    resource_id: int,
+    current_user: User = Depends(get_student),
+    db: AsyncSession = Depends(get_db),
+):
+    """Génère une URL de prévisualisation inline (sans incrémenter les téléchargements)."""
+    url = await get_preview_url(resource_id, current_user, db)
+    return {"preview_url": url}
 
 
 @router.get("/{resource_id}/download")

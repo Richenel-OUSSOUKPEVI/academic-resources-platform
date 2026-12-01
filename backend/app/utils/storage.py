@@ -113,23 +113,26 @@ def upload_file(
     return object_key, file_size
 
 
-def get_presigned_url(object_key: str) -> str:
+def get_presigned_url(object_key: str, download: bool = False) -> str:
     """
     Génère une URL pré-signée MinIO ou une URL locale servie par FastAPI.
     """
     if is_minio_available():
         try:
             client = get_minio_client()
+            disposition = "attachment" if download else "inline"
             return client.presigned_get_object(
                 bucket_name=settings.minio_bucket_name,
                 object_name=object_key,
                 expires=timedelta(seconds=settings.minio_presigned_expiry),
+                response_headers={"response-content-disposition": disposition},
             )
         except Exception:
             pass
 
     base = settings.backend_url.rstrip("/")
-    return f"{base}/api/v1/resources/files/{object_key}"
+    suffix = "?download=true" if download else ""
+    return f"{base}/api/v1/resources/files/{object_key}{suffix}"
 
 
 def delete_file(object_key: str) -> None:

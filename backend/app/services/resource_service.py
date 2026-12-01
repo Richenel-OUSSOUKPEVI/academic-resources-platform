@@ -168,6 +168,23 @@ async def get_resource_detail(resource_id: int, db: AsyncSession) -> Resource:
     return resource
 
 
+async def get_preview_url(resource_id: int, user: User, db: AsyncSession) -> str:
+    """
+    Génère une URL de prévisualisation inline sans incrémenter le compteur
+    de téléchargements.
+    """
+    from app.models.user import UserRole
+
+    result = await db.execute(select(Resource).where(Resource.id == resource_id))
+    resource = result.scalar_one_or_none()
+    if not resource or (
+        resource.status != ResourceStatus.approved and user.role != UserRole.admin
+    ):
+        raise HTTPException(status_code=404, detail="Ressource introuvable ou non publiée.")
+
+    return get_presigned_url(resource.file_path, download=False)
+
+
 async def get_download_url(resource_id: int, user: User, db: AsyncSession) -> str:
     """
     Génère une URL pré-signée pour télécharger une ressource et
@@ -184,8 +201,8 @@ async def get_download_url(resource_id: int, user: User, db: AsyncSession) -> st
     if not resource:
         raise HTTPException(status_code=404, detail="Ressource introuvable ou non publiée.")
 
-    # URL pré-signée (expire dans 15 min)
-    url = get_presigned_url(resource.file_path)
+    # URL pré-signée en mode téléchargement (attachment)
+    url = get_presigned_url(resource.file_path, download=True)
 
     # Incrément du compteur de téléchargements
     await db.execute(

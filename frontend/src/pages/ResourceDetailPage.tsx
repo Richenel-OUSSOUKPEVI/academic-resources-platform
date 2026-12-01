@@ -53,9 +53,9 @@ export function ResourceDetailPage() {
   });
 
   const previewMutation = useMutation({
-    mutationFn: () => resourcesApi.getDownloadUrl(Number(id)),
-    onSuccess: ({ download_url }) => setPdfUrl(download_url),
-    onError: () => toast.error("Connexion requise pour prévisualiser."),
+    mutationFn: () => resourcesApi.getPreviewUrl(Number(id)),
+    onSuccess: ({ preview_url }) => setPdfUrl(preview_url),
+    onError: () => toast.error("Impossible de prévisualiser ce document."),
   });
 
   const favMutation = useMutation({

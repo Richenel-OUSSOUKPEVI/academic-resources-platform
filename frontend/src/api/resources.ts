@@ -13,6 +13,9 @@ export const resourcesApi = {
   getById: (id: number) =>
     api.get<Resource>(`/resources/${id}`).then((r) => r.data),
 
+  getPreviewUrl: (id: number) =>
+    api.get<{ preview_url: string }>(`/resources/${id}/preview`).then((r) => r.data),
+
   getDownloadUrl: (id: number) =>
     api.get<{ download_url: string }>(`/resources/${id}/download`).then((r) => r.data),
 
