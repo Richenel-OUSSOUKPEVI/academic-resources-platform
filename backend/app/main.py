@@ -162,9 +162,17 @@ app = FastAPI(
 )
 
 # ── CORS ──────────────────────────────────────────────────────────────────────
+_allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in settings.frontend_url.split(",")
+    if origin.strip()
+]
+if "http://localhost:5173" not in _allowed_origins:
+    _allowed_origins.append("http://localhost:5173")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

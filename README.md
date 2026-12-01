@@ -144,11 +144,14 @@ Le projet repose sur une architecture web moderne séparant le frontend, le back
 
 | Couche | Technologie |
 |---|---|
-| Frontend | React 18 + TypeScript + Tailwind CSS + Vite |
-| Backend | Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic |
-| Base de données | PostgreSQL 16 |
-| Stockage fichiers | MinIO (compatible S3) |
-| Authentification | JWT (access + refresh tokens) |
+| Frontend | React 18 + TypeScript 5 + Tailwind CSS 3 + Vite 8 |
+| État & Requêtes | Zustand + TanStack React Query v5 + Axios |
+| UI & PDF | Lucide React + React Hot Toast + React Router DOM v6 + React-PDF |
+| Backend | Python 3.13+ + FastAPI + Uvicorn + SQLAlchemy 2 + Alembic + Pydantic v2 |
+| Base de données | SQLite (`aiosqlite`) en local / PostgreSQL 16 (`asyncpg`) en Docker |
+| Stockage fichiers | MinIO (compatible S3) avec fallback automatique local (`backend/uploads/`) |
+| Authentification | JWT (`python-jose` access + refresh tokens) + `bcrypt` |
+| Tests | Pytest + pytest-asyncio (backend) · Vitest + Testing Library (frontend) |
 | Conteneurisation | Docker + Docker Compose |
 
 ### Frontend
@@ -156,26 +159,29 @@ Le projet repose sur une architecture web moderne séparant le frontend, le back
 Le frontend est développé avec React et TypeScript.
 
 - **React 18** : construction des interfaces utilisateur.
-- **TypeScript** : typage statique et meilleure maintenabilité du code.
-- **Tailwind CSS** : conception et stylisation des interfaces.
-- **Vite** : environnement de développement et outil de build.
-- **Axios** : communication avec l'API.
-- **Zustand** : gestion de l'état global.
+- **TypeScript 5** : typage statique et maintenabilité du code.
+- **Tailwind CSS 3** : conception responsive et support du mode sombre.
+- **Vite 8** : serveur de développement rapide et outil de build.
+- **TanStack React Query v5** : gestion du cache et des requêtes asynchrones.
+- **Axios** : communication avec l'API REST et gestion automatique du rafraîchissement JWT.
+- **Zustand** : gestion de l'état global (`authStore`, `themeStore`).
+- **React Router DOM v6**, **Lucide React**, **React Hot Toast**, **React-PDF**, **date-fns**.
 
 ### Backend
 
 Le backend repose sur Python et FastAPI.
 
-- **Python 3.12** : langage principal.
-- **FastAPI** : création de l'API REST.
-- **SQLAlchemy 2** : interaction avec la base de données.
-- **Alembic** : gestion des migrations.
-- **JWT** : authentification et gestion des sessions.
+- **Python 3.13+** : langage principal.
+- **FastAPI & Uvicorn** : API REST asynchrone haute performance et documentation Swagger (`/docs`).
+- **SQLAlchemy 2 & Alembic** : ORM asynchrone et gestion des migrations.
+- **Pydantic v2** : validation stricte des schémas et de la configuration.
+- **JWT (`python-jose`) & `bcrypt`** : authentification sécurisée et hachage des mots de passe.
 
 ### Base de données et stockage
 
-- **PostgreSQL 16** : stockage des données relationnelles.
-- **MinIO** : stockage des documents et fichiers avec une interface compatible avec l'API Amazon S3.
+- **SQLite (`aiosqlite`)** : base locale prête à l'emploi (`backend/epreuve.db`) pour démarrer immédiatement sans serveur externe.
+- **PostgreSQL 16 (`asyncpg`)** : base relationnelle pour l'environnement Docker / production.
+- **MinIO (S3)** : stockage objet des documents PDF, avec **bascule automatique sur le dossier local `backend/uploads/`** si MinIO n'est pas démarré.
 
 ### Infrastructure
 
@@ -217,14 +223,24 @@ Avant de lancer le projet, assure-toi de disposer des outils suivants :
 - Python 3.12+ (pour le développement local du backend).
 - Git.
 
-### 8.1. Cloner le projet
+### 8.1. Lancement rapide sur Windows (1 clic)
+
+Un script de démarrage complet est fourni à la racine du projet :
+
+1. Double-cliquez sur **`lancer_le_site.bat`** (ou lancez séparément `demarrer_backend.bat` puis `demarrer_frontend.bat`).
+2. Au premier démarrage, le backend crée automatiquement la base SQLite (`backend/epreuve.db`) et initialise les données de démonstration ainsi que le compte administrateur :
+   - **Email Admin :** `admin@epreuve.local`
+   - **Mot de passe :** `Admin@12345`
+3. Le navigateur s'ouvre sur **http://localhost:5173**.
+
+### 8.2. Cloner le projet
 
 ```bash
 git clone <URL_DU_DEPOT>
 cd <NOM_DU_PROJET>
 ```
 
-### 8.2. Configuration de l'environnement
+### 8.3. Configuration de l'environnement
 
 Copier le fichier de configuration :
 
@@ -236,7 +252,7 @@ Ensuite, renseigner les variables d'environnement nécessaires dans le fichier `
 
 **Important :** ne jamais publier le fichier `.env` contenant des informations sensibles sur GitHub.
 
-### 8.3. Lancement avec Docker
+### 8.4. Lancement avec Docker
 
 Démarrer l'ensemble des services :
 
@@ -256,7 +272,7 @@ Pour charger les données initiales (optionnel) :
 docker-compose exec backend python seed_data.py
 ```
 
-### 8.4. Accès aux différents services
+### 8.5. Accès aux différents services
 
 Une fois les services démarrés, les interfaces seront accessibles aux adresses suivantes :
 
@@ -267,7 +283,7 @@ Une fois les services démarrés, les interfaces seront accessibles aux adresses
 | Documentation API | http://localhost:8000/docs |
 | MinIO Console | http://localhost:9001 |
 
-### 8.5. Développement local (sans Docker)
+### 8.6. Développement local (sans Docker)
 
 Il est également possible de lancer séparément le frontend et le backend.
 
@@ -386,53 +402,46 @@ Cette phase a permis de définir les fondations du projet :
 - Choix de la stack technologique.
 - Définition du modèle de données prévisionnel.
 
-### ⏳ Phase 2 — Développement du MVP
+### ✅ Phase 2 — Développement du MVP
 
-**Statut : À réaliser — Phase actuelle**
+**Statut : Terminée**
 
-L'objectif est de développer une première version fonctionnelle de la plateforme, centrée sur les fonctionnalités essentielles.
+Fonctionnalités implémentées :
 
-Fonctionnalités à implémenter :
+- [x] Authentification et gestion des utilisateurs (JWT + bcrypt).
+- [x] Gestion des unités d'enseignement (UE), filières, niveaux et semestres.
+- [x] Gestion des ressources pédagogiques (épreuves, corrigés, cours, TD, TP).
+- [x] Recherche et filtrage multi-critères (UE, filière, niveau, semestre, type, année).
+- [x] Téléversement et stockage des fichiers PDF (MinIO ou stockage local automatique).
+- [x] Prévisualisation inline des documents PDF avant téléchargement (`/preview`).
+- [x] Téléchargement des ressources et suivi de l'historique étudiant.
 
-- [ ] Authentification et gestion des utilisateurs.
-- [ ] Gestion des unités d'enseignement.
-- [ ] Gestion des ressources pédagogiques.
-- [ ] Recherche et filtrage.
-- [ ] Téléversement et stockage des fichiers PDF.
-- [ ] Prévisualisation des documents PDF.
-- [ ] Téléchargement des ressources.
+### ✅ Phase 3 — Fonctionnalités collaboratives
 
-**Objectif :** permettre à un étudiant de se connecter, de parcourir les unités d'enseignement, de rechercher des ressources et de consulter ou télécharger les documents disponibles.
+**Statut : Terminée**
 
-### ⏸️ Phase 3 — Fonctionnalités collaboratives
+Fonctionnalités implémentées :
 
-**Statut : À venir**
+- [x] Système de contribution des étudiants et suivi des soumissions (« Mes contributions »).
+- [x] Validation ou rejet des ressources par les administrateurs.
+- [x] Gestion des favoris.
+- [x] Évaluation de l'utilité des ressources.
+- [x] Signalement des documents incorrects ou illisibles.
+- [x] Tableau de bord administrateur (utilisateurs, rôles, UE, signalements).
+- [x] Statistiques de consultation et de téléchargement.
 
-Cette phase permettra d'enrichir l'expérience utilisateur :
+### ⏳ Phase 4 — Tests, sécurité et déploiement
 
-- [ ] Système de contribution des étudiants.
-- [ ] Validation des ressources par les administrateurs.
-- [ ] Gestion des favoris.
-- [ ] Évaluation de l'utilité des ressources.
-- [ ] Signalement des documents incorrects.
-- [ ] Tableau de bord administrateur.
-- [ ] Statistiques de consultation et de téléchargement.
+**Statut : En cours — Phase actuelle**
 
-### ⏸️ Phase 4 — Tests, sécurité et déploiement
+Cette phase est consacrée à la recette finale et à la mise en production :
 
-**Statut : À venir**
-
-Cette phase sera consacrée à la fiabilité et à la mise en production :
-
-- [ ] Tests unitaires.
-- [ ] Tests d'intégration.
-- [ ] Tests des parcours utilisateurs.
-- [ ] Renforcement de la sécurité.
-- [ ] Validation des fichiers téléversés.
-- [ ] Mise en place des sauvegardes.
-- [ ] Journalisation des opérations.
-- [ ] Conteneurisation et optimisation des services.
-- [ ] Déploiement de la plateforme.
+- [x] Tests unitaires et d'authentification backend (`pytest`).
+- [x] Validation stricte des fichiers PDF téléversés (magic bytes, taille max 50 Mo, non chiffré).
+- [ ] Recette complète des parcours utilisateurs en conditions réelles.
+- [ ] Peuplement avec les filières, UE et épreuves réelles de l'établissement.
+- [ ] Mise en place des sauvegardes et journalisation en production.
+- [ ] Déploiement de la plateforme (Docker / PostgreSQL / HTTPS).
 
 ### ⏸️ Phase 5 — Intelligence artificielle et évolutions
 
@@ -485,11 +494,11 @@ Les modalités de contribution seront précisées lors de l'ouverture du dépôt
 | Phase | Intitulé | Statut |
 |---|---|---|
 | Phase 1 | Architecture et conception | ✅ Terminée |
-| Phase 2 | Développement du MVP | ⏳ À réaliser |
-| Phase 3 | Fonctionnalités collaboratives | ⏸️ À venir |
-| Phase 4 | Tests et déploiement | ⏸️ À venir |
+| Phase 2 | Développement du MVP | ✅ Terminée |
+| Phase 3 | Fonctionnalités collaboratives | ✅ Terminée |
+| Phase 4 | Tests, sécurité et déploiement | ⏳ En cours |
 | Phase 5 | Intelligence artificielle | ⏸️ À venir |
 
 ---
 
-**Le projet a terminé sa phase d'architecture et de conception. Il entre maintenant dans sa phase de développement du MVP, qui permettra de mettre en place les fonctionnalités essentielles de la plateforme.**
+**Le MVP et les fonctionnalités collaboratives sont entièrement opérationnels. Le projet est actuellement en phase de recette finale, d'intégration des données académiques réelles et de préparation au déploiement.**

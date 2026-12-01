@@ -20,6 +20,8 @@ backend/__pycache__/
 backend/.pytest_cache/
 backend/htmlcov/
 backend/.coverage
+*.db
+backend/uploads/
 
 # Logs
 *.log
